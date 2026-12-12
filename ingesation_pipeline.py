@@ -28,16 +28,40 @@ def load_documents(docs_path="docs"):
     if len(documents) == 0:
         raise FileNotFoundError(f"No .txt files found in {docs_path}. Please add your company documents.")
 
-    for i, doc in enumerate(documents[:2]):
-        print(f"\nDocument {i+1}:")
-        print(f" source: {doc.metadata['source']}")
-        print(f" content lenght: {len(doc.page_content)} characters")
-        print(f" content preview: {doc.page_content[:100]}...")
-        print(f" metadata: {doc.metadata}")
+    # for i, doc in enumerate(documents[:2]):
+    #     print(f"\nDocument {i+1}:")
+    #     print(f" source: {doc.metadata['source']}")
+    #     print(f" content lenght: {len(doc.page_content)} characters")
+    #     print(f" content preview: {doc.page_content[:100]}...")
+    #     print(f" metadata: {doc.metadata}")
 
     return documents
 
+def split_documents(documents, chunk_size=500, chunk_overlap=0):
+    """Split documents into smaller chunks with overlap"""
+    print(f"Splitting documents into chunks of size {chunk_size} with overlap {chunk_overlap}...")
 
+    text_splitter = CharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap
+    )
+
+    chunks = text_splitter.split_documents(documents)
+
+    if chunks:
+
+        for i, chunk in enumerate(chunks[:5]):
+            print(f"\nChunk {i+1}:")
+            print(f" source: {chunk.metadata['source']}")
+            print(f" content lenght: {len(chunk.page_content)} characters")
+            print(f" content:")
+            print(chunk.page_content)
+            print("_" * 50)
+
+        if len(chunks) > 5:
+            print(f"\n... {len(chunks) - 5} more chunks not displayed ...")
+
+    return chunks
 
 def main():
     print("Starting ingestion pipeline...")
@@ -45,6 +69,7 @@ def main():
     #Load files
     documents = load_documents(docs_path="docs")
     #Chunk fles
+    chunks = split_documents(documents)
     #Embedding and store in vector database
 
 if __name__ == "__main__":
