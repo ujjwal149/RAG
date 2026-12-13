@@ -1,7 +1,7 @@
 import os
 from langchain_community.document_loaders import TextLoader, DirectoryLoader
 from langchain_text_splitters import CharacterTextSplitter
-from langchain_openai import OpenAIEmbeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_chroma import Chroma
 from dotenv import load_dotenv
 
@@ -37,7 +37,7 @@ def load_documents(docs_path="docs"):
 
     return documents
 
-def split_documents(documents, chunk_size=500, chunk_overlap=0):
+def split_documents(documents, chunk_size=200, chunk_overlap=20):
     """Split documents into smaller chunks with overlap"""
     print(f"Splitting documents into chunks of size {chunk_size} with overlap {chunk_overlap}...")
 
@@ -48,20 +48,42 @@ def split_documents(documents, chunk_size=500, chunk_overlap=0):
 
     chunks = text_splitter.split_documents(documents)
 
-    if chunks:
+    # if chunks:
 
-        for i, chunk in enumerate(chunks[:5]):
-            print(f"\nChunk {i+1}:")
-            print(f" source: {chunk.metadata['source']}")
-            print(f" content lenght: {len(chunk.page_content)} characters")
-            print(f" content:")
-            print(chunk.page_content)
-            print("_" * 50)
+    #     for i, chunk in enumerate(chunks[:5]):
+    #         print(f"\nChunk {i+1}:")
+    #         print(f" source: {chunk.metadata['source']}")
+    #         print(f" content lenght: {len(chunk.page_content)} characters")
+    #         print(f" content:")
+    #         print(chunk.page_content)
+    #         print("_" * 50)
 
-        if len(chunks) > 5:
-            print(f"\n... {len(chunks) - 5} more chunks not displayed ...")
+    #     if len(chunks) > 5:
+    #         print(f"\n... {len(chunks) - 5} more chunks not displayed ...")
+
+    print(f"Total documents: {len(documents)}")
+    print(f"Total chunks created: {len(chunks)}")
 
     return chunks
+
+def create_vector_store(chunks, persist_directory="db/chroma_db"):
+    print("Creating embeddings and storing in ChromaDB...")
+
+    embedding_model = GoogleGenerativeAIEmbeddings(
+        model="gemini-embedding-001",
+        task_type="RETRIEVAL_DOCUMENT",
+        output_dimensionality=768
+    )
+
+    vectorstore = Chroma.from_documents(
+        documents=chunks,
+        embedding=embedding_model,
+        persist_directory=persist_directory,
+        collection_metadata={"hnsw:space": "cosine"}
+    )
+
+    print(f"Vector store created and saved to {persist_directory}")
+    return vectorstore
 
 def main():
     print("Starting ingestion pipeline...")
@@ -71,6 +93,7 @@ def main():
     #Chunk fles
     chunks = split_documents(documents)
     #Embedding and store in vector database
+    vectorstore = create_vector_store(chunks)
 
 if __name__ == "__main__":
     main()
